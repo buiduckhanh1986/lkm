@@ -48,6 +48,11 @@
     "port_2019": 1079
   },
 
+  "gotrack": {
+    "enable": false,
+    "port": 2078
+  },
+
   "record": {
     "enable": false,
     "format": "flv",

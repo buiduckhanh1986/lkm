@@ -76,6 +76,11 @@ type JT1078Config struct {
 	Port2019 int `json:"port_2019"`
 }
 
+type GoTrackConfig struct {
+	enableConfig
+	portConfig
+}
+
 type RtspConfig struct {
 	enableConfig
 	Port     int    `json:"port"`
@@ -296,6 +301,7 @@ type AppConfig_ struct {
 	Rtmp              RtmpConfig
 	Hls               HlsConfig
 	JT1078            JT1078Config
+	GoTrack           GoTrackConfig `json:"gotrack"`
 	Rtsp              RtspConfig
 	GB28181           GB28181Config
 	WebRtc            WebRtcConfig
@@ -313,11 +319,40 @@ func LoadConfigFile(path string) (*AppConfig_, error) {
 	}
 
 	config := AppConfig_{}
+	config.GoTrack.Port = 2078
 	if err := json.Unmarshal(file, &config); err != nil {
 		return nil, err
 	}
 
 	return &config, err
+}
+
+// ValidateGoTrack checks fixed TCP ports after applying command-line overrides.
+func (c *AppConfig_) ValidateGoTrack() error {
+	if !c.GoTrack.Enable {
+		return nil
+	}
+	port := c.GoTrack.Port
+	if port < 1 || port > 65535 {
+		return fmt.Errorf("invalid GoTrack TCP port %d (expected 1..65535)", port)
+	}
+	for _, listener := range []struct {
+		name    string
+		port    int
+		enabled bool
+	}{
+		{"HTTP", c.Http.Port, true},
+		{"pprof", 19999, true},
+		{"RTMP", c.Rtmp.Port, c.Rtmp.Enable},
+		{"RTSP", c.Rtsp.Port, c.Rtsp.Enable},
+		{"JT1078-2016", c.JT1078.Port, c.JT1078.Enable},
+		{"JT1078-2019", c.JT1078.Port2019, c.JT1078.Enable},
+	} {
+		if listener.enabled && listener.port == port {
+			return fmt.Errorf("GoTrack TCP port %d conflicts with %s", port, listener.name)
+		}
+	}
+	return nil
 }
 
 func SetDefaultConfig(config *AppConfig_) {

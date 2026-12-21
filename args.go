@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"github.com/lkmio/avformat/utils"
 	"github.com/lkmio/lkm/stream"
 	"os"
@@ -74,6 +75,9 @@ func mergeArgs(options map[string]stream.EnableConfig, disableOptions, enableOpt
 
 		if len(v) > 0 {
 			atoi, err := strconv.Atoi(v)
+			if k == "gotrack" && (err != nil || atoi < 1 || atoi > 65535) {
+				panic(fmt.Errorf("invalid GoTrack TCP port %q (expected 1..65535)", v))
+			}
 			if err == nil && atoi > 0 {
 				port = atoi
 			}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	flv2 "github.com/lkmio/flv"
 	"github.com/lkmio/lkm/flv"
 	"github.com/lkmio/lkm/hls"
@@ -53,6 +54,7 @@ func init() {
 		"webrtc":  &config.WebRtc,
 		"gb28181": &config.GB28181,
 		"jt1078":  &config.JT1078,
+		"gotrack": &config.GoTrack,
 		"hooks":   &config.Hooks,
 		"record":  &config.Record,
 	}
@@ -60,6 +62,9 @@ func init() {
 	// 读取运行参数
 	disableOptions, enableOptions := readRunArgs()
 	mergeArgs(options, disableOptions, enableOptions)
+	if err := config.ValidateGoTrack(); err != nil {
+		panic(err)
+	}
 
 	stream.AppConfig = *config
 
@@ -155,6 +160,18 @@ func main() {
 
 			log.Sugar.Info("启动jt1078服务成功 addr:", jtAddr.String())
 		}
+	}
+
+	if stream.AppConfig.GoTrack.Enable {
+		addr := stream.ListenAddr(stream.AppConfig.GoTrack.Port)
+		tcpAddr, err := net.ResolveTCPAddr("tcp", addr)
+		if err == nil {
+			err = jt1078.NewGoTrackServer().Start(tcpAddr)
+		}
+		if err != nil {
+			panic(fmt.Errorf("start GoTrack TCP listener on %s: %w", addr, err))
+		}
+		log.Sugar.Infof("GoTrack TCP listener started on %s", addr)
 	}
 
 	if stream.AppConfig.Hooks.IsEnableOnStarted() {
