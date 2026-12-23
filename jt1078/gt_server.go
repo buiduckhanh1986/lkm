@@ -1,7 +1,6 @@
 package jt1078
 
 import (
-	"encoding/binary"
 	"fmt"
 	"io"
 	"net"
@@ -26,7 +25,6 @@ func (s *goTrackSession) handle(packet []byte) (err error) {
 		if err := echoHeartbeat(s.conn, packet); err != nil {
 			return fmt.Errorf("heartbeat write: %w", err)
 		}
-		log.Sugar.Debugf("GoTrack heartbeat echoed to %s, sequence %d", s.conn.RemoteAddr(), binary.BigEndian.Uint16(packet[6:8]))
 		return nil
 	}
 

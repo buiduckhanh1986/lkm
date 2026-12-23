@@ -18,7 +18,7 @@ ENV GO111MODULE=on \
 RUN set -ex \
     && sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories \
     && apk --update add tzdata \
-    && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
+    && cp /usr/share/zoneinfo/Asia/Ho_Chi_Minh /etc/localtime \
     && apk --no-cache add ca-certificates
  
 # 移动到工作目录：/build
@@ -43,7 +43,7 @@ COPY --from=builder /build/lkm/config.json config.json
 COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
  
 # 设置当前时区
-COPY --from=builder /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
+COPY --from=builder /etc/localtime /etc/localtime
   
 # 需要运行的命令
 ENTRYPOINT ["./lkm"]
